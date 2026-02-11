@@ -1,0 +1,51 @@
+services:
+  # Servidor Backend (Node.js + Express + WebSockets)
+  backend:
+    container_name: streampro_backend
+    build: ./backend
+    ports:
+      - "${PORT}:${PORT}"
+    environment:
+      # Ligação ao serviço "mongodb" em vez de "localhost"
+      - MONGODB_URI=mongodb://mongodb:27017/streaming_chat
+      - REDIS_HOST=${REDIS_HOST}
+      - JWT_SECRET=${JWT_SECRET}
+      - PORT=${PORT}
+    depends_on:
+      - mongodb
+      - redis
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      
+# --- FRONTEND (React + Vite) ---
+  frontend:
+    container_name: streampro_frontend
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - CHOKIDAR_USEPOLLING=true # Essencial para o Windows atualizar em tempo real
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+  # --- Infraestrutura de Base de Dados NoSQL(MongoDB) ---
+  mongodb:
+    image: mongo:latest
+    container_name: streampro_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  # --- Infraestrutura de Cache (Redis) ---
+  redis:
+    image: redis:alpine
+    container_name: streampro_redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  mongodb_data:
